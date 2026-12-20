@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>מפות מרשל</title>
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css?v=20261220144937">
+</head>
+<body>
+<header id="topbar">
+  <button id="panelToggle" class="icon-btn" title="שכבות">☰</button>
+  <h1>מפות מרשל</h1>
+  <div class="spacer"></div>
+  <div id="userArea">
+    <button id="loginBtn" class="btn">כניסת מנהל</button>
+    <div id="userMenu" class="hidden">
+      <span id="userLabel"></span>
+      <button id="manageBtn" class="btn">ניהול</button>
+      <button id="logoutBtn" class="btn ghost">יציאה</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <aside id="panel">
+    <section>
+      <h2>מפת בסיס</h2>
+      <div id="basemaps"></div>
+    </section>
+    <section>
+      <div class="section-head">
+        <h2>שכבות</h2>
+        <span id="roleBadge" class="badge">צפייה</span>
+      </div>
+      <div id="adminTools" class="hidden">
+        <label class="btn small file-btn">+ DXF
+          <input type="file" id="dxfInput" accept=".dxf">
+        </label>
+        <label class="btn small file-btn">+ SHP (ZIP)
+          <input type="file" id="shpInput" accept=".zip">
+        </label>
+      </div>
+      <ul id="layerList"></ul>
+      <p id="noLayers" class="muted">אין שכבות עדיין.</p>
+    </section>
+  </aside>
+  <div id="map"></div>
+</main>
+
+<div id="toolbar">
+  <button data-tool="measure" title="מדידת מרחק">📏</button>
+  <button data-tool="area" title="מדידת שטח">⬠</button>
+  <button data-tool="pick" title="העתקת קואורדינטה מנקודה">📍</button>
+  <button id="locateBtn" title="המיקום שלי">◎</button>
+</div>
+<div id="measureBox" class="hidden">
+  <div id="measureText"></div>
+  <div class="row">
+    <button id="measureUndo" class="btn small ghost">בטל נקודה</button>
+    <button id="measureClear" class="btn small ghost">נקה</button>
+    <button id="measureClose" class="btn small">סיום</button>
+  </div>
+  <div class="muted small">לחיצה מוסיפה נקודה. לחיצה כפולה מסיימת.</div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="busy" class="hidden"><div class="spinner"></div><div id="busyText">שומר…</div></div>
+
+<!-- dialogs -->
+<dialog id="loginDlg">
+  <form method="dialog" id="loginForm">
+    <h3>כניסת מנהל</h3>
+    <label>אימייל<input type="email" name="email" required autocomplete="username" dir="ltr"></label>
+    <label>סיסמה<input type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
+    <div class="err" id="loginErr"></div>
+    <div class="row end">
+      <button type="button" class="btn ghost" data-close>ביטול</button>
+      <button type="submit" class="btn">כניסה</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="changeDlg">
+  <form method="dialog" id="changeForm">
+    <h3 id="changeTitle">החלפת סיסמה</h3>
+    <p id="changeNote" class="muted"></p>
+    <label>סיסמה חדשה (לפחות 10 תווים)<input type="password" name="pw1" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+    <label>אימות סיסמה<input type="password" name="pw2" required minlength="10" autocomplete="new-password" dir="ltr"></label>
+    <div id="tokenField" class="hidden">
+      <label>GitHub token (Fine-grained, הרשאת Contents: Read and write לריפו marshal-maps בלבד)
+        <input type="password" name="token" autocomplete="off" dir="ltr" placeholder="github_pat_...">
+      </label>
+      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" class="small">יצירת token ב-GitHub ↗</a>
+    </div>
+    <div class="err" id="changeErr"></div>
+    <div class="row end">
+      <button type="button" class="btn ghost" data-close id="changeCancel">ביטול</button>
+      <button type="submit" class="btn">שמירה</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="manageDlg">
+  <div class="dlg-body">
+    <h3>ניהול</h3>
+    <div class="row">
+      <button class="btn small" id="openChangePw">החלפת סיסמה שלי</button>
+      <button class="btn small ghost" id="openChangeToken">עדכון GitHub token</button>
+    </div>
+    <h4>מנהלים</h4>
+    <ul id="adminList"></ul>
+    <form id="addAdminForm">
+      <h4>הוספת מנהל</h4>
+      <label>אימייל<input type="email" name="email" required dir="ltr"></label>
+      <label>סיסמה זמנית (יחליף בכניסה ראשונה)<input type="text" name="password" required minlength="8" dir="ltr"></label>
+      <div class="err" id="addErr"></div>
+      <button class="btn small" type="submit">הוספה</button>
+    </form>
+    <div class="row end"><button class="btn ghost" data-close>סגירה</button></div>
+  </div>
+</dialog>
+
+<dialog id="importDlg">
+  <form method="dialog" id="importForm">
+    <h3 id="importTitle">ייבוא שכבה</h3>
+    <label>שם השכבה<input name="name" required></label>
+    <label id="crsRow">מערכת קואורדינטות של הקובץ
+      <select name="crs">
+        <option value="ITM">רשת ישראל החדשה (ITM, EPSG:2039)</option>
+        <option value="ICS">רשת ישראל הישנה (ICS, EPSG:28193)</option>
+        <option value="WGS84">WGS84 (מעלות)</option>
+        <option value="UTM36N">UTM 36N (EPSG:32636)</option>
+      </select>
+    </label>
+    <div id="importInfo" class="muted small"></div>
+    <div id="hebSection" class="hidden">
+      <h4>טקסט עברי בפונטי SHX (נכתב באותיות לטיניות, למשל hthr = יאיר)</h4>
+      <div class="muted small">סמן את הפונטים שבהם הטקסט הוא עברית שהוקלדה במקלדת אנגלית:</div>
+      <div id="hebFonts"></div>
+      <label class="inline"><input type="checkbox" id="hebReverse"> מספרים ואנגלית הוקלדו הפוך (למשל 061 = 160, DDH = HDD)</label>
+      <div class="muted small">תצוגה מקדימה:</div>
+      <table id="hebPreview"></table>
+    </div>
+    <div class="err" id="importErr"></div>
+    <div class="row end">
+      <button type="button" class="btn ghost" data-close>ביטול</button>
+      <button type="submit" class="btn">ייבוא ושמירה בגיט</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="lib/proj4.js"></script>
+<script src="lib/dxf-parser.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/shp.js"></script>
+<script type="module" src="js/app.js?v=20261220144937"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "layers": [
+    {
+      "id": "20261220122854-arad",
+      "name": "arad",
+      "type": "dxf",
+      "file": "data/layers/20261220122854-arad.geojson",
+      "crs": "ITM",
+      "featureCount": 558,
+      "bbox": [
+        35.187794,
+        31.243498,
+        35.258725,
+        31.266621
+      ],
+      "created": "2026-12-20T12:28:54.952Z",
+      "by": "yair@marshal-eng.co.il",
+      "hebrew": {
+        "fonts": [
+          "sivan_m",
+          "michal_m"
+        ],
+        "reverse": true,
+        "converted": 46
+      }
+    }
+  ]
+}

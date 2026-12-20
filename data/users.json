@@ -1,0 +1,17 @@
+{
+  "users": [
+    {
+      "email": "yair@marshal-eng.co.il",
+      "role": "admin",
+      "salt": "sXiZ+r73o5GRbLYaEzGZNg==",
+      "iterations": 310000,
+      "verifier": "5e2bdee39f0dee42838d8147fbaf857d424a054f1a96c8786769e17cf5ae8ded",
+      "vault": {
+        "iv": "gOkFvdh/ZFGmI8JD",
+        "ct": "lJ9aVADxV/Kl3yL3YiwbbuJu8TYmH7NvxWMICMSAjFbUmO7ZBptrzWiPdAbOGewz3RVS6jMgMkC8ki5GaQ1ysI5qGB6PVyZP0zVzFfXD1bu7odN50m3v3CfM5BhwQMQagOrbx39ohwq8WZ6m8g=="
+      },
+      "mustChange": false,
+      "updated": "2026-12-20T12:06:11.978Z"
+    }
+  ]
+}
